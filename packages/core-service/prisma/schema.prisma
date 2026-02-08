@@ -1,0 +1,70 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String?
+  sessions      Session[]
+  campaigns     Campaign[]
+  contacts      Contact[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Session {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id])
+  phoneNumber   String?
+  authData      String    @db.Text // JSON stringified Baileys auth data
+  status        String    @default("DISCONNECTED") // CONNECTED, DISCONNECTED, CONNECTING
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Campaign {
+  id            String     @id @default(cuid())
+  userId        String
+  user          User       @relation(fields: [userId], references: [id])
+  name          String
+  message       String     @db.Text
+  mediaUrl      String?
+  mediaType     String?    // IMAGE, VIDEO, DOCUMENT
+  status        String     @default("PENDING") // PENDING, RUNNING, COMPLETED, PAUSED
+  scheduledAt   DateTime?
+  messages      Message[]
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+}
+
+model Message {
+  id            String    @id @default(cuid())
+  campaignId    String
+  campaign      Campaign  @relation(fields: [campaignId], references: [id])
+  phoneNumber   String
+  status        String    @default("PENDING") // PENDING, SENT, FAILED, DELIVERED, READ
+  errorMessage  String?
+  sentAt        DateTime?
+  deliveredAt   DateTime?
+  createdAt     DateTime  @default(now())
+}
+
+model Contact {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id])
+  name          String?
+  phoneNumber   String
+  tags          String?   // comma separated tags
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([userId, phoneNumber])
+}
